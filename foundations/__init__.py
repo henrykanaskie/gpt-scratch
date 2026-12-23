@@ -1,17 +1,8 @@
-from .gradient_descent import *
-from .activations import *
-from .softmax import *
-from .loss import *
-from .linear_regression import *
-from .linear_regression_training import *
-from .neuron import *
-from .backprop import *
-from .multi_layer_backprop import *
-from .mlp import *
-from .weight_init import *
-from .pytorch_basics import *
-from .digit_classifier import *
-from .sentiment import *
-from .training_loop import *
-from .training_diagnostics import *
-from .dead_relu_detector import *
+# Every file here defines a class named Solution, so import the modules instead,
+# e.g. foundations.gradient_descent.Solution.
+from . import (
+    gradient_descent, activations, softmax, loss, linear_regression,
+    linear_regression_training, neuron, backprop, multi_layer_backprop, mlp, weight_init,
+    pytorch_basics, digit_classifier, sentiment, training_loop, training_diagnostics,
+    dead_relu_detector,
+)
