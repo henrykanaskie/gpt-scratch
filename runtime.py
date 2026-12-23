@@ -1,9 +1,9 @@
 """Runtime wiring that makes the course submissions actually runnable.
 
-Everything under model/ and data/ is a NeetCode submission and is left exactly
-as submitted. Three behaviours in those files are grader artifacts that make the
-code impossible to train, so this module adapts around them instead of editing
-them:
+Everything under model/ and data/ is a NeetCode submission and is left as
+submitted, apart from a few bug fixes. Four behaviours in those files are grader
+artifacts that make the code impossible to train, so this module adapts around
+them instead of editing them:
 
   1. GPT.forward returns torch.round(logits, decimals=4). torch.round has zero
      derivative everywhere, so loss.backward() produces all-zero gradients and
@@ -21,10 +21,10 @@ them:
      torch default device so those bare factory calls allocate in the right place.
 
   4. Every __init__ calls torch.manual_seed(0) before creating its layers, so
-     all attention heads in a block are born with identical weights. Identical
-     weights on identical input receive identical gradients, so the heads stay
-     clones forever and multi-head attention collapses to a single head.
-     RunnableGPT re-initialises the parameters to break that symmetry.
+     all attention heads in a block start with identical weights and compute the
+     same thing. They only separate through the small gradient differences that
+     output_proj gives them. RunnableGPT re-initialises the parameters so the
+     heads start out different.
 """
 
 import contextlib
@@ -112,7 +112,11 @@ def load_corpus() -> str:
     if not os.path.exists(CORPUS_PATH):
         print(f"Downloading corpus -> {CORPUS_PATH}")
         os.makedirs(os.path.dirname(CORPUS_PATH), exist_ok=True)
-        urllib.request.urlretrieve(CORPUS_URL, CORPUS_PATH)
+        # Download under a temporary name so an interrupted run can't leave a
+        # partial corpus that later runs would accept.
+        partial_path = CORPUS_PATH + ".part"
+        urllib.request.urlretrieve(CORPUS_URL, partial_path)
+        os.replace(partial_path, CORPUS_PATH)
     with open(CORPUS_PATH, "r", encoding="utf-8") as f:
         return f.read()
 

@@ -57,19 +57,29 @@ def main():
     p.add_argument("--tokens", type=int, default=500)
     p.add_argument("--prompt", type=str, default="\n")
     p.add_argument("--temperature", type=float, default=0.8)
-    p.add_argument("--top-k", type=int, default=40)
+    p.add_argument("--top-k", type=int, default=40, help="0 turns top-k off")
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--device", type=str, default=None)
+    p.add_argument("--checkpoint", type=str, default=CHECKPOINT_PATH)
     args = p.parse_args()
 
-    if not os.path.exists(CHECKPOINT_PATH):
+    if args.tokens < 0:
+        p.error("--tokens can't be negative")
+    if not args.prompt:
+        p.error("--prompt can't be empty")
+    if not args.temperature >= 0:
+        p.error("--temperature can't be negative")
+    if args.top_k < 0:
+        p.error("--top-k can't be negative (0 turns it off)")
+
+    if not os.path.exists(args.checkpoint):
         raise SystemExit(
-            f"No checkpoint at {CHECKPOINT_PATH}.\nTrain one first: python train.py"
+            f"No checkpoint at {args.checkpoint}.\nTrain one first: python train.py"
         )
 
     device = torch.device(args.device) if args.device else get_device()
     configure_device(device)
-    ckpt = torch.load(CHECKPOINT_PATH, map_location=device, weights_only=False)
+    ckpt = torch.load(args.checkpoint, map_location=device, weights_only=True)
     cfg, stoi, itos = ckpt["config"], ckpt["stoi"], ckpt["itos"]
 
     model = RunnableGPT(**cfg).to(device)
@@ -77,6 +87,8 @@ def main():
 
     if args.seed is not None:
         torch.manual_seed(args.seed)
+    else:
+        torch.seed()  # building the model seeds the RNG, so undo that
 
     unknown = sorted(set(args.prompt) - set(stoi))
     if unknown:
@@ -87,7 +99,7 @@ def main():
     )
     out = sample(
         model, context, args.tokens, cfg["context_length"],
-        temperature=args.temperature, top_k=args.top_k,
+        temperature=args.temperature, top_k=args.top_k or None,
     )
     print("".join(itos[i] for i in out[0].tolist()))
 

@@ -1,7 +1,9 @@
 __pycache__/
 *.pyc
-checkpoint.pt
+*.pt
+*.pt.part
 data/input.txt
+data/input.txt.part
 venv/
 .venv/
 .DS_Store

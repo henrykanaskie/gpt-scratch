@@ -55,6 +55,8 @@ def _estimate_loss(model, train_data, val_data, context_length, batch_size, iter
 
 def main():
     import argparse
+    import os
+    import shlex
     import time
     from runtime import (
         CHECKPOINT_PATH, RunnableGPT, build_data, configure_device, get_batch, get_device,
@@ -70,7 +72,20 @@ def main():
     p.add_argument("--lr", type=float, default=3e-4)
     p.add_argument("--eval-every", type=int, default=250)
     p.add_argument("--device", type=str, default=None)
+    p.add_argument("--out", type=str, default=CHECKPOINT_PATH,
+                   help="where to save the checkpoint")
     args = p.parse_args()
+
+    for name in ("steps", "batch_size", "context_length", "model_dim", "blocks", "heads",
+                 "eval_every"):
+        if getattr(args, name) < 1:
+            p.error(f"--{name.replace('_', '-')} must be at least 1")
+    if args.model_dim % args.heads != 0:
+        p.error("--model-dim must be divisible by --heads")
+    if not os.path.isdir(os.path.dirname(os.path.abspath(args.out))):
+        p.error(f"--out folder does not exist: {args.out}")
+    if os.path.isdir(args.out):
+        p.error(f"--out must be a file, not a folder: {args.out}")
 
     device = torch.device(args.device) if args.device else get_device()
     configure_device(device)
@@ -91,6 +106,29 @@ def main():
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     start = time.time()
 
+    if os.path.exists(args.out):
+        print(f"Replacing {args.out} at the first evaluation (use --out to keep it)\n",
+              flush=True)
+
+    def save_checkpoint():
+        # Write to a temporary name first so an interrupted save can't corrupt the file.
+        partial_path = args.out + ".part"
+        torch.save({
+            "model_state": model.state_dict(),
+            "stoi": stoi,
+            "itos": itos,
+            "config": {
+                "vocab_size": vocab_size,
+                "context_length": args.context_length,
+                "model_dim": args.model_dim,
+                "num_blocks": args.blocks,
+                "num_heads": args.heads,
+            },
+        }, partial_path)
+        os.replace(partial_path, args.out)
+
+    best_val = float("inf")
+
     for step in range(1, args.steps + 1):
         X, Y = get_batch(train_data, args.context_length, args.batch_size)
         logits = model(X)
@@ -108,21 +146,17 @@ def main():
             print(f"step {step:>5}/{args.steps}  "
                   f"train {stats['train']:.4f}  val {stats['val']:.4f}  "
                   f"({elapsed:.0f}s)", flush=True)
+            if stats["val"] < best_val:
+                best_val = stats["val"]
+                save_checkpoint()
 
-    torch.save({
-        "model_state": model.state_dict(),
-        "stoi": stoi,
-        "itos": itos,
-        "config": {
-            "vocab_size": vocab_size,
-            "context_length": args.context_length,
-            "model_dim": args.model_dim,
-            "num_blocks": args.blocks,
-            "num_heads": args.heads,
-        },
-    }, CHECKPOINT_PATH)
-    print(f"\nSaved checkpoint -> {CHECKPOINT_PATH}")
-    print("Now run: python generate.py")
+    if best_val == float("inf"):
+        raise SystemExit("\nThe loss was never finite, so no checkpoint was saved.")
+    print(f"\nSaved best checkpoint (val {best_val:.4f}) -> {args.out}")
+    if args.out == CHECKPOINT_PATH:
+        print("Now run: python generate.py")
+    else:
+        print(f"Now run: python generate.py --checkpoint {shlex.quote(args.out)}")
 
 
 if __name__ == "__main__":
