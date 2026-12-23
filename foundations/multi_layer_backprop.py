@@ -31,10 +31,9 @@ class Solution:
 
         n = len(y_true) if y_true.ndim >0 else 1
         dz2 = (1/n) * (2*(z2 - y_true))
-        dW2 = dz2.reshape(1,-1) @ a1.reshape(1,-1)
+        dW2 = np.outer(dz2, a1)
         db2 = dz2
-        da1 = dz2.reshape(-1,1) @ W2
-        da1 = da1.flatten()
+        da1 = W2.T @ dz2
         dz1 = da1 * (z1 > 0).astype(float)
         dW1 = dz1.reshape(-1,1) @ x.reshape(1,-1)
         db1 = dz1

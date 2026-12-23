@@ -17,9 +17,8 @@ class Solution:
         running_var = np.array(running_var, dtype=np.float64)
         if training:
             mu_b = np.mean(x, axis=0)
-            var = np.mean(np.square(x - mu_b))
+            var = np.mean(np.square(x - mu_b), axis=0)
             x_hat = (x - mu_b)/np.sqrt(var + eps)
-            y = gamma * x_hat + gamma
             running_mean = (1 - momentum) * running_mean + momentum * mu_b
             running_var = (1 - momentum) * running_var + momentum * var
         else:

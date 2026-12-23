@@ -42,9 +42,9 @@ class CachedAttention(nn.Module):
             kv_cache = KVCache()
         Q, K, V = self.q_proj(x), self.k_proj(x), self.v_proj(x)
         full_k, full_v = kv_cache.update(K, V)
-        seq_len = Q.size(1)
+        seq_len, total_len = Q.size(1), full_k.size(1)
 
-        mask = torch.triu(torch.ones(seq_len, seq_len, device=x.device) * float('-inf'), diagonal=1)
+        mask = torch.triu(torch.full((seq_len, total_len), float('-inf'), device=x.device), diagonal=total_len - seq_len + 1)
 
         scores = (Q @ full_k.transpose(-2, -1)) * (full_k.shape[-1] ** -0.5)
         scores = scores + mask

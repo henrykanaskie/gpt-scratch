@@ -9,7 +9,8 @@ class Solution:
         # y_pred: predicted probabilities
         # Hint: add a small epsilon (1e-7) to y_pred to avoid log(0)
         # return round(your_answer, 4)
-        L = np.sum(y_true * np.log(y_pred + 1e-7) + (1 - y_true) * np.log(1-(y_pred + 1e-7)))
+        y_pred = np.clip(y_pred, 1e-7, 1 - 1e-7)
+        L = np.sum(y_true * np.log(y_pred) + (1 - y_true) * np.log(1 - y_pred))
         L = L/-(y_true.size)
         return np.round(L, 4)
 

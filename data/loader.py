@@ -15,8 +15,8 @@ class Solution:
         #
         # Use torch.manual_seed(0) before generating random start indices
         # Use torch.randint to pick random starting positions
-        X = torch.zeros([batch_size, context_length], dtype=torch.int32)
-        Y = torch.zeros([batch_size, context_length], dtype=torch.int32)
+        X = torch.zeros([batch_size, context_length], dtype=torch.long)
+        Y = torch.zeros([batch_size, context_length], dtype=torch.long)
         torch.manual_seed(0)
         for i in range(batch_size):
             start = torch.randint(high=(len(data)-context_length), size=(1,))

@@ -28,11 +28,11 @@ class Solution:
         #    with depth AND the last layer's fraction > 0.1
         # 4. 'healthy' if max dead fraction < 0.1
         # 5. 'healthy' otherwise
-        if not np.all(np.array(dead_fractions) < .5):
+        if np.any(np.array(dead_fractions) > .5):
             return 'use_leaky_relu'
         if dead_fractions[0] > .3:
             return 'reinitialize'
-        if all(earlier <= later for earlier, later in zip(dead_fractions, dead_fractions[1:])) and (dead_fractions[-1] > .1):
+        if all(earlier < later for earlier, later in zip(dead_fractions, dead_fractions[1:])) and (dead_fractions[-1] > .1):
             return 'reduce_learning_rate'
         if max(dead_fractions) < .1:
             return 'healthy'
